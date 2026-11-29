@@ -83,7 +83,7 @@ export default async function PaginaResumen({ searchParams }: { searchParams: Pr
       <Avisos parametros={parametros} />
 
       <nav aria-label="Lo que más se hace" className={estilos.atajos}>
-        <Link href="/admin/clientes" className="boton">
+        <Link href="/admin/clientes?alta=1#nuevo" className="boton">
           Cliente nuevo
         </Link>
         <Link href="/admin/ventas" className="boton">

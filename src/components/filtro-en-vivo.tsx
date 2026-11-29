@@ -55,7 +55,14 @@ export function FiltroEnVivo({ entrada, lista, clase = "ayuda", ordenar = false 
     };
     casilla.addEventListener("input", filtrar);
     filtrar();
-    return () => casilla.removeEventListener("input", filtrar);
+    // Con el filtro andando, el botón «Buscar» sobra (el dueño, 29/11/2026: «no que le tenga que pinchar en buscar»):
+    // se esconde, y Enter sigue buscando en el servidor. Sin JavaScript, el botón sigue ahí.
+    const boton = casilla.form?.querySelector<HTMLButtonElement>('button[type="submit"]') ?? null;
+    if (boton) boton.hidden = true;
+    return () => {
+      casilla.removeEventListener("input", filtrar);
+      if (boton) boton.hidden = false;
+    };
   }, [entrada, lista, ordenar]);
 
   if (!cuenta) return null;

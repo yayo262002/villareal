@@ -29,10 +29,11 @@ export function textoCoincide(textos: (string | null | undefined)[], busqueda: s
   return palabras.every((p) => donde.includes(p) || (p.length > 3 && p.endsWith("s") && donde.includes(p.slice(0, -1))));
 }
 
-type VentaBuscable = { id: number; fecha: string; cliente_nombre: string; nota: string };
+type VentaBuscable = { id: number; fecha: string; cliente_nombre: string; cliente_persona?: string; nota: string };
 
 /**
- * Si una venta responde a lo que se busca: el nombre del cliente, el número
+ * Si una venta responde a lo que se busca: el nombre del cliente (el del
+ * negocio o el de la persona: «Nelson» trae las de Pizza Nels’n), el número
  * de la nota («26», «000026» o «n.º 26»), la fecha como se lee («30/09») o
  * algo de la observación. Con la búsqueda vacía, todas.
  */
@@ -44,5 +45,5 @@ export function ventaCoincide(venta: VentaBuscable, busqueda: string): boolean {
   const numero = q.match(/^(?:n\.?\s*[º°o]?\.?\s*)?0*(\d+)$/)?.[1];
   if (numero) return String(venta.id) === numero;
 
-  return [venta.cliente_nombre, venta.nota, fechaCorta(venta.fecha)].some((campo) => normalizar(campo).includes(q));
+  return [venta.cliente_nombre, venta.cliente_persona ?? "", venta.nota, fechaCorta(venta.fecha)].some((campo) => normalizar(campo).includes(q));
 }

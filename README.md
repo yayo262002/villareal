@@ -714,7 +714,15 @@ Binance y otro.
   teléfono con «sin nombre». El teléfono se guarda siempre escrito igual
   (`0412-1234567`) y no se puede registrar dos veces, se escriba como se
   escriba. Tras guardar se vuelve al mismo formulario, para registrar el
-  siguiente. La cartera se **filtra mientras se escribe**, también
+  siguiente. En la pantalla manda **el buscador**, arriba con la cartera
+  (el dueño, 29/11/2026: «tengo que bajar la pantalla en el móvil»):
+  «＋ Cliente nuevo» queda plegado en una línea encima y se abre solo al
+  volver de guardar uno, con un error, sin clientes o desde «Cliente
+  nuevo» del Resumen (`?alta=1`); las cifras de la cartera y los botones
+  (ruta de despacho, estudio, Excel) van al final. Con JavaScript el botón
+  «Buscar» se esconde: la lista se va filtrando con cada letra. Lo que el
+  filtro deja fuera se esconde de verdad (`[hidden]` en `globals.css`:
+  antes una tarjeta con `display: grid` seguía a la vista). La cartera se **filtra mientras se escribe**, también
   «parecido» (`src/lib/parecido.ts`), **desde la primera letra**: «c» trae
   a Cecilia, a Cheo y a Carlos, «gu» a Guillermo y «h» a Héctor (pedido
   por el dueño el 14/11/2026: «que al poner una letra muestre las
@@ -923,7 +931,8 @@ Binance y otro.
   una palabra de dirección («calle 13 a la derecha» sigue siendo la 13), se
   colocan entre la 13 y la 14 y se escriben igual al enseñarlas («carrera
   13A con calle 60»).
-- **Buscar una venta.** En Ventas, por el nombre del cliente, por el número
+- **Buscar una venta.** En Ventas, por el nombre del cliente (el del
+  negocio o el de la persona: «Nelson» trae las de Pizza Nels’n), por el número
   de la nota («26» o «000026») o por la fecha («30/09»). Sin buscar salen
   las últimas 50 (`src/lib/buscar.ts`).
 - **Los números de nota** son los de la venta y no se repiten: si una nota

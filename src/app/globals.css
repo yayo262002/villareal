@@ -6,6 +6,13 @@
   box-sizing: border-box;
 }
 
+/* Lo que se esconde con `hidden` (el filtro en vivo de la cartera, el campo de la tasa en el abono) se esconde de
+   verdad: sin esto, una tarjeta con `display: grid` seguía a la vista y el filtro contaba «2 de 30» sin quitar nada
+   (el dueño, 29/11/2026: «quiero que el buscador me vaya mostrando los clientes cuando ponga las letras»). */
+[hidden] {
+  display: none !important;
+}
+
 html {
   height: 100%;
   -webkit-text-size-adjust: 100%;

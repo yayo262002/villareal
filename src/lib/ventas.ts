@@ -32,6 +32,8 @@ export type Venta = {
   id: number;
   cliente_id: number;
   cliente_nombre: string;
+  /** El nombre de la persona («Nelson» de Pizza Nels’n): la venta se busca también por él. */
+  cliente_persona?: string;
   fecha: string;
   total_usd: number;
   nota: string;
@@ -57,7 +59,7 @@ export type Venta = {
 export type VentaConLineas = Venta & { lineas: LineaVentaGuardada[] };
 
 const CONSULTA_VENTAS = `
-  select v.*, ${ROTULO_DEL_CLIENTE} as cliente_nombre
+  select v.*, ${ROTULO_DEL_CLIENTE} as cliente_nombre, c.nombre as cliente_persona
   from ventas v
   join clientes c on c.id = v.cliente_id
 `;

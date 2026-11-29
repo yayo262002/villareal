@@ -62,6 +62,8 @@ export default async function PaginaClientes({
   const busqueda = typeof parametros.q === "string" ? parametros.q.trim() : "";
   const orden: Orden = typeof parametros.orden === "string" && parametros.orden in ORDENES ? (parametros.orden as Orden) : "nombre";
   const nuevoId = typeof parametros.nuevo === "string" ? Number(parametros.nuevo) : 0;
+  // «Cliente nuevo» del Resumen (?alta=1): el alta abierta y el cursor en el teléfono.
+  const abrirAlta = parametros.alta === "1";
 
   const [todos, estudio] = await Promise.all([clientesConVencimiento(), estudioDeClientes(hoy(), false)]);
   // Quién lleva una semana o más sin trato, para decirlo en su ficha de la cartera.
@@ -102,22 +104,7 @@ export default async function PaginaClientes({
 
   return (
     <>
-      <div className={estilos.encabezado}>
-        <h1 className={estilos.titulo}>Cartera de clientes</h1>
-        <div className={estilos.accionesFila} style={{ flexWrap: "wrap" }}>
-          <Link href="/admin/despacho" className="boton">
-            Ruta de despacho
-          </Link>
-          <Link href="/admin/clientes/seguimiento" className="boton boton--secundario">
-            Estudio de clientes
-          </Link>
-          {todos.length > 0 && (
-            <a href="/admin/clientes/exportar" download className="boton boton--secundario">
-              Descargar lista (Excel)
-            </a>
-          )}
-        </div>
-      </div>
+      <h1 className={estilos.titulo}>Cartera de clientes</h1>
       <Avisos parametros={parametros} />
       {nuevo && situacionDelNuevo && situacionDelNuevo.situada && situacionDelNuevo.origen === "mapa" && (
         <p className={estilos.ayuda} style={{ marginBottom: 0 }}>
@@ -167,26 +154,13 @@ export default async function PaginaClientes({
         </form>
       )}
 
-      <dl className={estilos.cifras}>
-        <div className={estilos.cifra}>
-          <dt>Clientes</dt>
-          <dd>{todos.length}</dd>
-        </div>
-        <div className={`${estilos.cifra} ${porPagar > 0 ? estilos["cifra--alerta"] : ""}`}>
-          <dt>Te deben</dt>
-          <dd>{usd(porPagar)}</dd>
-        </div>
-        {vencido > 0 && (
-          <div className={`${estilos.cifra} ${estilos["cifra--alerta"]}`}>
-            <dt>Con el plazo vencido</dt>
-            <dd>{usd(vencido)}</dd>
-          </div>
-        )}
-      </dl>
-
-      <section className="tarjeta">
-        <h2 className={estilos.subtitulo}>Cliente nuevo</h2>
-        <form action={guardarCliente} className="formulario">
+      {/* El buscador va arriba (el dueño, 29/11/2026: «tengo que bajar la pantalla en el móvil»): el alta queda plegada en
+          una línea y se abre sola al volver de guardar uno (para registrar el siguiente), con un error o sin clientes. */}
+      <details className="tarjeta" id="nuevo" open={Boolean(nuevo) || abrirAlta || Boolean(parametros.error) || todos.length === 0}>
+        <summary className={estilos.subtitulo} style={{ cursor: "pointer", marginBottom: 0 }}>
+          ＋ Cliente nuevo
+        </summary>
+        <form action={guardarCliente} className="formulario" style={{ marginTop: "var(--espacio-4)" }}>
           <div className="formulario__fila">
             <div className="campo">
               <label htmlFor="telefono">Teléfono</label>
@@ -198,7 +172,7 @@ export default async function PaginaClientes({
                 inputMode="tel"
                 autoComplete="off"
                 placeholder="0412-1234567"
-                autoFocus={Boolean(nuevo)}
+                autoFocus={Boolean(nuevo) || abrirAlta}
               />
             </div>
             <div className="campo">
@@ -256,7 +230,7 @@ export default async function PaginaClientes({
             </button>
           </div>
         </form>
-      </section>
+      </details>
 
       <section className="tarjeta">
         <h2 className={estilos.subtitulo}>
@@ -385,6 +359,37 @@ export default async function PaginaClientes({
           </>
         )}
       </section>
+
+      {/* Las cifras y los botones de la cartera, abajo: arriba manda el buscador. */}
+      <div className={estilos.accionesFila} style={{ flexWrap: "wrap" }}>
+        <Link href="/admin/despacho" className="boton">
+          Ruta de despacho
+        </Link>
+        <Link href="/admin/clientes/seguimiento" className="boton boton--secundario">
+          Estudio de clientes
+        </Link>
+        {todos.length > 0 && (
+          <a href="/admin/clientes/exportar" download className="boton boton--secundario">
+            Descargar lista (Excel)
+          </a>
+        )}
+      </div>
+      <dl className={estilos.cifras}>
+        <div className={estilos.cifra}>
+          <dt>Clientes</dt>
+          <dd>{todos.length}</dd>
+        </div>
+        <div className={`${estilos.cifra} ${porPagar > 0 ? estilos["cifra--alerta"] : ""}`}>
+          <dt>Te deben</dt>
+          <dd>{usd(porPagar)}</dd>
+        </div>
+        {vencido > 0 && (
+          <div className={`${estilos.cifra} ${estilos["cifra--alerta"]}`}>
+            <dt>Con el plazo vencido</dt>
+            <dd>{usd(vencido)}</dd>
+          </div>
+        )}
+      </dl>
     </>
   );
 }

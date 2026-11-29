@@ -34,6 +34,14 @@ test("por el nombre del cliente, se escriba como se escriba", () => {
   assert.equal(ventaCoincide(venta, "panadería"), false);
 });
 
+test("por el nombre de la persona, aunque en grande vaya el del negocio", () => {
+  // El dueño, 29/11/2026: buscaba «Nelson» y no salía la nota de Pizza Nels’n.
+  const deNelson = { id: 135, fecha: "2026-11-22", cliente_nombre: "Pizza Nels’n", cliente_persona: "Nelson", nota: "" };
+  assert.equal(ventaCoincide(deNelson, "nelson"), true);
+  assert.equal(ventaCoincide(deNelson, "pizza"), true);
+  assert.equal(ventaCoincide(deNelson, "pepitazo"), false);
+});
+
 test("por el número de la nota, con ceros o sin ellos", () => {
   assert.equal(ventaCoincide(venta, "26"), true);
   assert.equal(ventaCoincide(venta, "000026"), true);
