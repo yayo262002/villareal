@@ -38,7 +38,28 @@ export const PARTES_INICIALES: readonly ParteDelReparto[] = [
 /** Cuántas filas tiene el formulario de las partes. */
 export const PARTES_MAXIMAS = 8;
 
-export type VentaDelReparto = { id: number; cliente_id: number; fecha: string; total_usd: number };
+/**
+ * Una vendedora y su comisión: un tanto por ciento del costo de lo que vende, de lo ya cobrado (el dueño, 12/11/2026:
+ * con los precios de Marisol a costo × 1,13, 4 de esos 13 puntos son suyos). Se cambia en la pantalla.
+ */
+export type Vendedora = { nombre: string; comision_pct: number };
+export const VENDEDORAS_INICIALES: readonly Vendedora[] = [{ nombre: "Marisol", comision_pct: 4 }];
+export const VENDEDORAS_MAXIMAS = 4;
+
+/** La comisión de una vendedora en el mes: lo que vendió (por la fecha de la nota) y lo que se cobró de sus ventas. */
+export type ComisionDelMes = Vendedora & {
+  notas: number;
+  vendido: number;
+  cobrado: number;
+  /** Lo que costaba la mercancía de lo cobrado: de ahí sale la comisión. */
+  costo: number;
+  ganancia: number;
+  comision: number;
+  /** Lo cobrado de sus ventas sin costo guardado: no da comisión (no se estima). */
+  sinCosto: number;
+};
+
+export type VentaDelReparto = { id: number; cliente_id: number; fecha: string; total_usd: number; vendedora?: string };
 export type LineaDelReparto = { venta_id: number; producto: string; cantidad: number; subtotal_usd: number; costo_unitario_usd: number | null };
 export type AbonoDelReparto = { id: number; cliente_id: number; fecha: string; monto_usd: number };
 export type DescuentoDelReparto = { id: number; concepto: string; monto_usd: number };
@@ -89,7 +110,10 @@ export type RepartoDelMes = {
   sinCosto: { producto: string; vendido: number }[];
   descuentos: DescuentoDelReparto[];
   totalDescuentos: number;
-  /** La ganancia cobrada menos lo que se paga antes. Negativa si no alcanzó: entonces no se reparte nada. */
+  /** La comisión de cada vendedora, sacada de sus ventas cobradas en el mes; se paga antes de repartir. */
+  comisiones: ComisionDelMes[];
+  totalComisiones: number;
+  /** La ganancia cobrada menos las comisiones y lo que se paga antes. Negativa si no alcanzó: entonces no se reparte nada. */
   aRepartir: number;
   puntos: number;
   partes: ParteRepartida[];
@@ -128,9 +152,14 @@ export function calcularReparto(datos: {
   abonos: AbonoDelReparto[];
   descuentos: DescuentoDelReparto[];
   partes: readonly ParteDelReparto[];
+  vendedoras?: readonly Vendedora[];
 }): RepartoDelMes {
   const { mes } = datos;
   const delMes = (fecha: string) => fecha.slice(0, 7) === mes;
+  // La cuenta de cada vendedora, por su nombre sin mayúsculas: «marisol» y «Marisol» son la misma.
+  const clave = (nombre: string | undefined) => (nombre ?? "").trim().toLowerCase();
+  const porVendedora = new Map((datos.vendedoras ?? []).map((v) => [clave(v.nombre), { ...v, notas: 0, vendido: 0, cobrado: 0, costo: 0, ganancia: 0, sinCosto: 0 }]));
+  const vendedoraDe = new Map(datos.ventas.map((v) => [Number(v.id), porVendedora.get(clave(v.vendedora))]));
   const lineasDe = new Map<number, LineaDelReparto[]>();
   for (const l of datos.lineas) lineasDe.set(Number(l.venta_id), [...(lineasDe.get(Number(l.venta_id)) ?? []), l]);
   const cuenta = new Map(datos.ventas.map((v) => [Number(v.id), cuentaDeLaVenta(v, lineasDe.get(Number(v.id)) ?? [])]));
@@ -142,6 +171,11 @@ export function calcularReparto(datos: {
   for (const v of datos.ventas) {
     if (!delMes(v.fecha)) continue;
     const c = cuenta.get(Number(v.id))!;
+    const suya = vendedoraDe.get(Number(v.id));
+    if (suya) {
+      suya.notas++;
+      suya.vendido += c.total;
+    }
     vendido.notas++;
     vendido.total += c.total;
     vendido.conCosto += c.conCosto;
@@ -184,14 +218,33 @@ export function calcularReparto(datos: {
         cobrado.costo += c.costo * k;
         cobrado.ganancia += c.ganancia * k;
         cobrado.sinCosto += c.sinCosto * k;
+        const suya = vendedoraDe.get(parte.venta_id);
+        if (suya) {
+          suya.cobrado += parte.usd;
+          suya.costo += c.costo * k;
+          suya.ganancia += c.ganancia * k;
+          suya.sinCosto += c.sinCosto * k;
+        }
       }
     }
   }
 
   const descuentos = datos.descuentos.map((d) => ({ ...d, monto_usd: redondear(Number(d.monto_usd)) }));
   const totalDescuentos = redondear(descuentos.reduce((s, d) => s + d.monto_usd, 0));
+  const comisiones: ComisionDelMes[] = [...porVendedora.values()].map((v) => ({
+    nombre: v.nombre,
+    comision_pct: v.comision_pct,
+    notas: v.notas,
+    vendido: redondear(v.vendido),
+    cobrado: redondear(v.cobrado),
+    costo: redondear(v.costo),
+    ganancia: redondear(v.ganancia),
+    comision: redondear((v.costo * v.comision_pct) / 100),
+    sinCosto: redondear(v.sinCosto),
+  }));
+  const totalComisiones = redondear(comisiones.reduce((s, c) => s + c.comision, 0));
   const gananciaCobrada = redondear(cobrado.ganancia);
-  const aRepartir = redondear(gananciaCobrada - totalDescuentos);
+  const aRepartir = redondear(gananciaCobrada - totalComisiones - totalDescuentos);
   const partes = datos.partes.filter((p) => p.nombre.trim() && p.puntos > 0);
 
   return {
@@ -204,6 +257,8 @@ export function calcularReparto(datos: {
     sinCosto: [...sinCostoPorProducto.entries()].map(([producto, v]) => ({ producto, vendido: redondear(v) })).sort((a, b) => b.vendido - a.vendido),
     descuentos,
     totalDescuentos,
+    comisiones,
+    totalComisiones,
     aRepartir,
     puntos: puntosDe(partes),
     partes: repartirPorPuntos(aRepartir, partes),
@@ -259,6 +314,40 @@ export function partesDelFormulario(filas: { nombre: string; puntos: string }[])
   return { partes };
 }
 
+/** Las vendedoras guardadas en los ajustes (JSON). Sin ajuste, las de entrada; lo que no se entienda, ninguna. */
+export function vendedorasDesdeAjuste(valor: string | undefined | null): Vendedora[] {
+  if (valor === undefined || valor === null || valor === "") return VENDEDORAS_INICIALES.map((v) => ({ ...v }));
+  try {
+    const leidas = JSON.parse(valor) as unknown;
+    if (!Array.isArray(leidas)) return [];
+    return leidas
+      .map((v) => ({ nombre: String((v as Vendedora)?.nombre ?? "").trim().slice(0, 40), comision_pct: Number((v as Vendedora)?.comision_pct) }))
+      .filter((v) => v.nombre && Number.isFinite(v.comision_pct) && v.comision_pct >= 0 && v.comision_pct <= 100);
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Las vendedoras escritas en el formulario (nombre y % por fila). Una fila vacía no cuenta; puede quedar ninguna (sin
+ * vendedoras no hay comisión). Un nombre sin %, o un % sin nombre, es un error que se dice.
+ */
+export function vendedorasDelFormulario(filas: { nombre: string; comision: string }[]): { vendedoras: Vendedora[] } | { error: string } {
+  const vendedoras: Vendedora[] = [];
+  for (const [i, f] of filas.entries()) {
+    const nombre = f.nombre.trim().replace(/\s+/g, " ").slice(0, 40);
+    const escrito = f.comision.trim().replace("%", "").replace(",", ".").trim();
+    if (!nombre && !escrito) continue;
+    if (!nombre) return { error: `En la fila ${i + 1} de las vendedoras falta el nombre.` };
+    const pct = Number(escrito);
+    if (!escrito || !Number.isFinite(pct) || pct < 0) return { error: `A «${nombre}» le falta su comisión: un número como 4 (el 4 % del costo).` };
+    if (pct > 50) return { error: `Un ${puntosEnTexto(pct)} % del costo para «${nombre}» es demasiado: la comisión es una parte pequeña del costo, como 4.` };
+    if (vendedoras.some((v) => v.nombre.toLowerCase() === nombre.toLowerCase())) return { error: `«${nombre}» está dos veces.` };
+    vendedoras.push({ nombre, comision_pct: Math.round(pct * 100) / 100 });
+  }
+  return { vendedoras };
+}
+
 /**
  * El resumen del mes para mandarlo por WhatsApp (al hermano, que está fuera): lo vendido, lo cobrado, la ganancia, lo
  * que se paga antes y lo que le toca a cada uno, con cómo se saca la cuenta.
@@ -269,6 +358,9 @@ export function mensajeDelReparto(r: RepartoDelMes, nombreDelMes: string, negoci
   lineas.push(`Cobrado en el mes: ${usd(r.cobrado.total)}`);
   lineas.push(`Ganancia de lo cobrado: ${usdConSigno(r.cobrado.ganancia)}`);
   if (r.cobrado.sinCosto > 0) lineas.push(`(Sin contar ${usd(r.cobrado.sinCosto)} cobrados de ventas sin costo guardado.)`);
+  for (const c of r.comisiones) {
+    if (c.comision > 0) lineas.push(`Comisión de ${c.nombre} (${puntosEnTexto(c.comision_pct)} % del costo de lo cobrado de sus ventas): −${usd(c.comision)}`);
+  }
   for (const d of r.descuentos) lineas.push(`Antes de repartir, ${d.concepto}: −${usd(d.monto_usd)}`);
   lineas.push(`*A repartir: ${usd(Math.max(0, r.aRepartir))}*`);
   lineas.push("");

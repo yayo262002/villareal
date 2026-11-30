@@ -54,6 +54,8 @@ export type Venta = {
   clave_pos: string | null;
   /** Los días de crédito de esta nota, si se pusieron al venderla; null: valen los del cliente. */
   dias_credito: number | null;
+  /** La vendedora de la venta (la del cliente al anotarla); vacío: ninguna. */
+  vendedora?: string;
 };
 
 export type VentaConLineas = Venta & { lineas: LineaVentaGuardada[] };
@@ -160,8 +162,9 @@ export async function crearVenta(
 
   return transaccion(async (tx) => {
     const venta = await tx.execute({
-      sql: `insert into ventas (cliente_id, fecha, total_usd, nota, tasa, por_entregar, entrega_prevista, origen, descuento_usd, cajero, clave_pos, dias_credito)
-            values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) returning id`,
+      // La venta sale a nombre de la vendedora del cliente (si la tiene): su comisión, en el Reparto del mes.
+      sql: `insert into ventas (cliente_id, fecha, total_usd, nota, tasa, por_entregar, entrega_prevista, origen, descuento_usd, cajero, clave_pos, dias_credito, vendedora)
+            values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, coalesce((select vendedora from clientes where id = ?), '')) returning id`,
       args: [
         clienteId,
         fecha,
@@ -175,6 +178,7 @@ export async function crearVenta(
         caja.cajero ?? "",
         caja.clave_pos ?? null,
         caja.dias_credito ?? null,
+        clienteId,
       ],
     });
     const ventaId = Number(venta.rows[0].id);

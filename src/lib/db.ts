@@ -186,6 +186,9 @@ async function migrar(cliente: Client): Promise<void> {
     await añadirColumna(cliente, "ventas", "clave_pos text");
   }
   if (!/\bdias_credito\b/.test(await definicionDe(cliente, "ventas"))) await añadirColumna(cliente, "ventas", "dias_credito integer");
+  // La vendedora de cada venta y la de cada cliente (Marisol, 30/11/2026): su comisión sale sola en el Reparto del mes.
+  if (!/\bvendedora\b/.test(await definicionDe(cliente, "ventas"))) await añadirColumna(cliente, "ventas", "vendedora text not null default ''");
+  if (!/\bvendedora\b/.test(await definicionDe(cliente, "clientes"))) await añadirColumna(cliente, "clientes", "vendedora text not null default ''");
   // Facturación: si cada producto lleva IVA o está exento. Todo gravado salvo los huevos, que la ley exime; lo demás lo
   // marca el dueño en la ficha de cada producto (una sola vez, al crear la columna: después manda lo que él ponga).
   if (!/\biva\b/.test(await definicionDe(cliente, "productos"))) {

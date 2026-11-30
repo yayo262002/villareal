@@ -25,7 +25,9 @@ export const ESQUEMA = `
     enlace text,
     -- De la casa (la familia del dueño): lo que debe no se cobra; no sale en cobros, vencidos ni «por llamar».
     de_la_casa integer not null default 0,
-    creado_en text not null default (datetime('now'))
+    creado_en text not null default (datetime('now')),
+    -- La vendedora que lleva al cliente: sus ventas nuevas salen a su nombre. Vacío: ninguna.
+    vendedora text not null default ''
   );
 
   -- Quien compró con factura sin ser de la cartera (en el mostrador): su
@@ -272,7 +274,9 @@ export const ESQUEMA = `
     -- La clave que pone la caja a cada cobro: si llega dos veces, la venta es una sola.
     clave_pos text,
     -- Los días de crédito de esta nota, si se pusieron al venderla; si no, valen los del cliente.
-    dias_credito integer
+    dias_credito integer,
+    -- La vendedora que hizo la venta (la del cliente al anotarla): su comisión sale en el Reparto del mes. Vacío: ninguna.
+    vendedora text not null default ''
   );
 
   create table if not exists venta_lineas (

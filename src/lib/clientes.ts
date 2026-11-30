@@ -27,6 +27,8 @@ export type Cliente = {
   /** 1 si es de la casa (la familia del dueño): lo que debe no se cobra. */
   de_la_casa: number;
   creado_en: string;
+  /** La vendedora que lo lleva (Marisol): sus ventas nuevas salen a su nombre. Vacío: ninguna. */
+  vendedora: string;
 };
 
 /**
@@ -49,7 +51,17 @@ export type ClienteConSaldo = Cliente & {
   por_entregar: number;
 };
 
-export type DatosCliente = Omit<Cliente, "id" | "creado_en" | "lat" | "lon" | "sitio" | "enlace" | "de_la_casa">;
+export type DatosCliente = Omit<Cliente, "id" | "creado_en" | "lat" | "lon" | "sitio" | "enlace" | "de_la_casa" | "vendedora">;
+
+/**
+ * La vendedora que lleva al cliente. Sus ventas de ahora en adelante salen a su nombre; las de antes, si se pide, también
+ * (`tambienLasDeAntes`), para cuando el cliente ya era suyo y se marca tarde.
+ */
+export async function ponerVendedora(id: number, vendedora: string, tambienLasDeAntes = false): Promise<number> {
+  await ejecutar("update clientes set vendedora = ? where id = ?", [vendedora, id]);
+  if (!tambienLasDeAntes) return 0;
+  return (await ejecutar("update ventas set vendedora = ? where cliente_id = ?", [vendedora, id])).cambios;
+}
 
 /** Si a ese cliente se le cobra: a los de la casa (la familia del dueño), no. */
 export function seLeCobra(c: { de_la_casa?: number | null }): boolean {

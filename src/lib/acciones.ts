@@ -18,6 +18,7 @@ import {
   type TipoCliente,
   ponerEnlace,
   ponerDeLaCasa,
+  ponerVendedora,
 } from "./clientes";
 import { buscarEnElMapa, necesitaElMapa } from "./mapa";
 import {
@@ -160,8 +161,8 @@ import { revisarVentaPos, totalesDe } from "./pos-calculo";
 import { permitirStockNegativo, ponerPermitirStockNegativo } from "./ajustes";
 import { ponerAjustesDelDelivery } from "./ajustes";
 import { TARIFAS_MAXIMAS, ajustesDelFormulario } from "./delivery";
-import { ponerPartesDelReparto } from "./ajustes";
-import { PARTES_MAXIMAS, partesDelFormulario, puntosDe, puntosEnTexto } from "./reparto-calculo";
+import { ponerPartesDelReparto, ponerVendedoras } from "./ajustes";
+import { PARTES_MAXIMAS, VENDEDORAS_MAXIMAS, partesDelFormulario, puntosDe, puntosEnTexto, vendedorasDelFormulario } from "./reparto-calculo";
 import { anotarDescuentoDelMes, quitarDescuentoDelMes } from "./reparto";
 import { agregarACompra, alternarEnCompra, destacharCompra, quitarDeCompra } from "./lista-compra";
 import { esTipoDeCompra } from "./lista-compra-calculo";
@@ -672,7 +673,16 @@ export async function editarCliente(datos: FormData): Promise<void> {
       : await sitioDe(cliente.direccion);
   await actualizarCliente(id, cliente, sitio);
   await ponerDeLaCasa(id, texto(datos, "de_la_casa") === "1");
-  volverConExito(`/admin/clientes/${id}`, `Datos guardados.${avisoDeDireccion(cliente.direccion, sitio)}`);
+  // La vendedora que lo lleva: sus ventas nuevas salen a su nombre (y, si se marca, también las de antes).
+  let sobreVendedora = "";
+  if (datos.has("vendedora")) {
+    const vendedora = texto(datos, "vendedora").slice(0, 40);
+    const antes = anterior?.vendedora ?? "";
+    const pasadas = await ponerVendedora(id, vendedora, texto(datos, "vendedora_antes") === "1");
+    if (vendedora !== antes) sobreVendedora = vendedora ? ` Sus ventas nuevas salen a nombre de ${vendedora}.` : " Ya no tiene vendedora.";
+    if (pasadas > 0) sobreVendedora += ` ${pasadas === 1 ? "Su venta de antes también" : `Sus ${pasadas} ventas de antes también`}.`;
+  }
+  volverConExito(`/admin/clientes/${id}`, `Datos guardados.${sobreVendedora}${avisoDeDireccion(cliente.direccion, sitio)}`);
 }
 
 /** Cuántos clientes se buscan en el mapa por cada pulsación: el mapa pide ir despacio, una consulta por segundo. */
@@ -3108,6 +3118,25 @@ export async function guardarPartesDelReparto(datos: FormData): Promise<void> {
   await ponerPartesDelReparto(resultado.partes);
   const total = puntosEnTexto(puntosDe(resultado.partes));
   volverConExito(vuelta, `Partes guardadas: ${resultado.partes.map((p) => `${p.nombre}, ${puntosEnTexto(p.puntos)} de ${total}`).join("; ")}.`);
+}
+
+/** Las vendedoras y su comisión (un % del costo de lo que venden, de lo cobrado): valen para todos los meses. */
+export async function guardarVendedoras(datos: FormData): Promise<void> {
+  await exigirSesion();
+  const mes = mesDelFormulario(datos);
+  const vuelta = `${mes ? `${REPARTO}?mes=${mes}` : REPARTO}#vendedoras`;
+  const resultado = vendedorasDelFormulario(
+    Array.from({ length: VENDEDORAS_MAXIMAS }, (_, i) => ({ nombre: texto(datos, `vendedora_${i}`), comision: texto(datos, `comision_${i}`) })),
+  );
+  if ("error" in resultado) volverConError(vuelta, resultado.error);
+  await ponerVendedoras(resultado.vendedoras);
+  revalidatePath("/admin", "layout");
+  volverConExito(
+    vuelta,
+    resultado.vendedoras.length === 0
+      ? "Sin vendedoras: no se resta ninguna comisión."
+      : `Vendedoras guardadas: ${resultado.vendedoras.map((v) => `${v.nombre}, el ${puntosEnTexto(v.comision_pct)} % del costo`).join("; ")}.`,
+  );
 }
 
 /** Lo que se paga de la ganancia de un mes antes de repartirla: la comisión de la vendedora, por ejemplo. */

@@ -325,6 +325,7 @@ export default async function PaginaClientes({
                           c.razon_social && c.nombre ? c.nombre : "",
                           c.telefono && c.telefono !== c.rotulo ? c.telefono : "",
                           c.ultima_compra ? `compró el ${fechaCorta(c.ultima_compra)}` : "",
+                          c.vendedora ? `de ${c.vendedora}` : "",
                         ]
                           .filter(Boolean)
                           .join(" · ")}

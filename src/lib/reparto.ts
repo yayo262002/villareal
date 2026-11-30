@@ -1,6 +1,6 @@
 import "server-only";
 import { ejecutar, filas } from "./db";
-import { partesDelReparto } from "./ajustes";
+import { partesDelReparto, vendedorasDelReparto } from "./ajustes";
 import { calcularReparto, type AbonoDelReparto, type DescuentoDelReparto, type LineaDelReparto, type RepartoDelMes, type VentaDelReparto } from "./reparto-calculo";
 
 /**
@@ -12,8 +12,8 @@ import { calcularReparto, type AbonoDelReparto, type DescuentoDelReparto, type L
  */
 
 export async function repartoDelMes(mes: string): Promise<RepartoDelMes> {
-  const [ventas, lineas, abonos, descuentos, partes] = await Promise.all([
-    filas<VentaDelReparto>("select id, cliente_id, fecha, total_usd from ventas"),
+  const [ventas, lineas, abonos, descuentos, partes, vendedoras] = await Promise.all([
+    filas<VentaDelReparto>("select id, cliente_id, fecha, total_usd, vendedora from ventas"),
     filas<LineaDelReparto>(
       `select l.venta_id, l.cantidad, l.subtotal_usd, l.costo_unitario_usd,
               case when vr.nombre is null then p.nombre else p.nombre || ' ' || vr.nombre end as producto
@@ -24,8 +24,9 @@ export async function repartoDelMes(mes: string): Promise<RepartoDelMes> {
     filas<AbonoDelReparto>("select id, cliente_id, fecha, monto_usd from pagos"),
     descuentosDelMes(mes),
     partesDelReparto(),
+    vendedorasDelReparto(),
   ]);
-  return calcularReparto({ mes, ventas, lineas, abonos, descuentos, partes });
+  return calcularReparto({ mes, ventas, lineas, abonos, descuentos, partes, vendedoras });
 }
 
 /** Lo que se paga de la ganancia de un mes antes de repartirla, en el orden en que se anotó. */

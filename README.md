@@ -607,8 +607,17 @@ datos/                    La base de datos (fuera de Git)
   el mes: cada abono paga las notas del cliente de la más antigua a la más
   nueva (`repartoDeAbonos`) y trae la ganancia de lo que paga, en
   proporción; lo vendido y no cobrado entra en el mes en que se cobre, y lo
-  que sobra de un abono (a cuenta) no es ganancia. Se resta **lo que se
-  paga antes** (la comisión de la vendedora, anotada en el mes; tabla
+  que sobra de un abono (a cuenta) no es ganancia. Se resta **la comisión
+  de las vendedoras**, que sale sola (desde el 30/11/2026, cuando Marisol
+  empezó a traer pedidos): cada cliente puede tener su vendedora (en su
+  ficha, «Vendedora»; tras guardarlo, «Pasar también sus ventas de antes»
+  si ya era suyo), cada venta nueva sale a nombre de la vendedora de su
+  cliente (`ventas.vendedora`, `clientes.vendedora`; «· Marisol» en Ventas
+  y «de Marisol» en la cartera) y su comisión es un tanto por ciento del
+  **costo de lo cobrado** de sus ventas en el mes: con sus precios a costo
+  + 13 %, el 4 % es suyo (`ajustes.vendedoras`, se cambia en la pantalla,
+  «La comisión de las vendedoras»). Después se resta **lo que se paga
+  antes** (el sueldo del ayudante, por ejemplo; anotado en el mes, tabla
   `reparto_descuentos`) y lo que queda se reparte **por puntos**: con 2 de
   10, 2 de cada 10 dólares de la ganancia, deje el producto un 5 % o un
   15 %. Las partes (de entrada, fondo de previsión 2, cuota del préstamo 1,

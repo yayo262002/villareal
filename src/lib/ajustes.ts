@@ -5,7 +5,7 @@ import { esFinDeSemana, esViernes, lunesDespuesDe, ultimoDiaHabilDespuesDe } fro
 import { IVA_GENERAL_POR_DEFECTO } from "./factura-calculo";
 import { CLAVES_REGLAS_DETAL, reglasDesdeAjustes, type ReglasDelDetal } from "./detal-calculo";
 import { leerAjustesDeDelivery, type AjustesDeDelivery } from "./delivery";
-import { partesDesdeAjuste, type ParteDelReparto } from "./reparto-calculo";
+import { partesDesdeAjuste, vendedorasDesdeAjuste, type ParteDelReparto, type Vendedora } from "./reparto-calculo";
 
 /**
  * Ajustes sueltos del negocio, guardados como clave y valor. La tasa del
@@ -332,4 +332,13 @@ export async function partesDelReparto(): Promise<ParteDelReparto[]> {
 
 export async function ponerPartesDelReparto(partes: ParteDelReparto[]): Promise<void> {
   await guardar("reparto_partes", JSON.stringify(partes));
+}
+
+/** Las vendedoras y su comisión (Marisol, el 4 % del costo, mientras el dueño no lo cambie). */
+export async function vendedorasDelReparto(): Promise<Vendedora[]> {
+  return vendedorasDesdeAjuste((await leer("vendedoras")).get("vendedoras")?.valor);
+}
+
+export async function ponerVendedoras(vendedoras: Vendedora[]): Promise<void> {
+  await guardar("vendedoras", JSON.stringify(vendedoras));
 }

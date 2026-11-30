@@ -2,9 +2,9 @@ import Link from "next/link";
 import { negocio } from "@/config/negocio";
 import { exigirPanel } from "@/lib/panel";
 import { repartoDelMes, primerMesConVentas } from "@/lib/reparto";
-import { PARTES_MAXIMAS, margenSobreElCosto, mensajeDelReparto, puntosEnTexto } from "@/lib/reparto-calculo";
-import { partesDelReparto } from "@/lib/ajustes";
-import { anotarDescuentoDelReparto, guardarPartesDelReparto, quitarDescuentoDelReparto } from "@/lib/acciones";
+import { PARTES_MAXIMAS, VENDEDORAS_MAXIMAS, margenSobreElCosto, mensajeDelReparto, puntosEnTexto } from "@/lib/reparto-calculo";
+import { partesDelReparto, vendedorasDelReparto } from "@/lib/ajustes";
+import { anotarDescuentoDelReparto, guardarPartesDelReparto, guardarVendedoras, quitarDescuentoDelReparto } from "@/lib/acciones";
 import { mesDe } from "@/lib/factura-calculo";
 import { hoy, mesLegible, usd, usdConSigno } from "@/lib/dinero";
 import { Avisos, type ParametrosAviso } from "@/components/avisos";
@@ -31,6 +31,7 @@ function mesesDesde(primero: string | null, hasta: string): string[] {
 }
 
 const pct = (n: number | null) => (n === null ? "—" : `${n.toLocaleString("es-VE", { maximumFractionDigits: 1 })} %`);
+const redondearSuma2 = (n: number) => Math.round(n * 100) / 100;
 
 /**
  * El reparto del mes (el dueño, 18/11/2026): la ganancia de lo cobrado en un mes, que es lo cobrado menos lo que
@@ -44,10 +45,12 @@ export default async function PaginaReparto({ searchParams }: { searchParams: Pr
   const mesDeHoy = mesDe(hoy());
   const pedido = typeof parametros.mes === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(parametros.mes) ? parametros.mes : mesDeHoy;
   const mes = pedido > mesDeHoy ? mesDeHoy : pedido;
-  const [r, partes, primero] = await Promise.all([repartoDelMes(mes), partesDelReparto(), primerMesConVentas()]);
+  const [r, partes, primero, vendedoras] = await Promise.all([repartoDelMes(mes), partesDelReparto(), primerMesConVentas(), vendedorasDelReparto()]);
   const meses = mesesDesde(primero && primero < mes ? primero : mes, mesDeHoy);
   const mensaje = mensajeDelReparto(r, mesLegible(mes), negocio.nombreCorto);
   const filasDePartes = Array.from({ length: PARTES_MAXIMAS }, (_, i) => partes[i] ?? null);
+  const filasDeVendedoras = Array.from({ length: VENDEDORAS_MAXIMAS }, (_, i) => vendedoras[i] ?? null);
+  const restado = redondearSuma2(r.totalComisiones + r.totalDescuentos);
   const gananciaCobrada = r.cobrado.ganancia;
   const margenCobrado = margenSobreElCosto(r.cobrado.ganancia, r.cobrado.costo);
 
@@ -59,8 +62,9 @@ export default async function PaginaReparto({ searchParams }: { searchParams: Pr
       <Avisos parametros={parametros} />
       <p className="ayuda">
         La ganancia de lo <strong>cobrado</strong> en el mes: lo que pagaron los clientes menos lo que costaba la mercancía <strong>el día de cada venta</strong>.
-        Primero se resta lo que se paga antes (la comisión de la vendedora) y lo que queda se reparte por puntos: con 2 de 10, a esa parte le tocan 2 de cada 10
-        dólares de la ganancia, deje el producto un 5 % o un 15 %. Lo vendido y aún no cobrado entra en el mes en que se cobre.
+        Primero se resta la comisión de las vendedoras (sale sola, de sus ventas cobradas) y lo que se paga antes, y lo que queda se reparte por puntos: con 2
+        de 10, a esa parte le tocan 2 de cada 10 dólares de la ganancia, deje el producto un 5 % o un 15 %. Lo vendido y aún no cobrado entra en el mes en que se
+        cobre.
       </p>
 
       <section className="tarjeta">
@@ -97,7 +101,7 @@ export default async function PaginaReparto({ searchParams }: { searchParams: Pr
           <div className={`${estilos.cifra} ${r.aRepartir < 0 ? estilos["cifra--alerta"] : ""}`}>
             <dt>A repartir</dt>
             <dd>{usd(Math.max(0, r.aRepartir))}</dd>
-            {r.totalDescuentos > 0 && <div className={estilos.cifraNota}>Después de restar {usd(r.totalDescuentos)}</div>}
+            {restado > 0 && <div className={estilos.cifraNota}>Después de restar {usd(restado)}</div>}
           </div>
         </dl>
       </section>
@@ -114,7 +118,7 @@ export default async function PaginaReparto({ searchParams }: { searchParams: Pr
         {r.aRepartir <= 0 ? (
           <p className="vacio">
             {r.aRepartir < 0
-              ? `Este mes lo que se paga antes (${usd(r.totalDescuentos)}) es más que la ganancia cobrada (${usd(gananciaCobrada)}): no queda nada para repartir.`
+              ? `Este mes lo que se paga antes (${usd(restado)}, con las comisiones) es más que la ganancia cobrada (${usd(gananciaCobrada)}): no queda nada para repartir.`
               : "Este mes todavía no hay ganancia cobrada para repartir."}
           </p>
         ) : (
@@ -154,11 +158,104 @@ export default async function PaginaReparto({ searchParams }: { searchParams: Pr
         </details>
       </section>
 
+      <section className="tarjeta" id="vendedoras">
+        <h2 className={estilos.subtitulo}>La comisión de las vendedoras</h2>
+        <p className="ayuda">
+          Cada vendedora se lleva un tanto por ciento del <strong>costo</strong> de lo que vende, de lo ya <strong>cobrado</strong>: con sus precios a costo + 13 %,
+          el 4 % es suyo. Sus ventas son las de los clientes que la tienen en su ficha (Clientes → la ficha → «Vendedora»). Se resta sola antes de repartir: no hay
+          que anotarla abajo.
+        </p>
+        {r.comisiones.length === 0 ? (
+          <p className="vacio">No hay vendedoras. Escríbelas abajo, con su comisión.</p>
+        ) : (
+          <div className="tabla-envoltorio">
+            <table className="tabla tabla--fichas">
+              <thead>
+                <tr>
+                  <th>Vendedora</th>
+                  <th className="numero">Vendido en el mes</th>
+                  <th className="numero">Cobrado de sus ventas</th>
+                  <th className="numero">Costo de lo cobrado</th>
+                  <th className="numero">Comisión</th>
+                </tr>
+              </thead>
+              <tbody>
+                {r.comisiones.map((c) => (
+                  <tr key={c.nombre}>
+                    <td data-label="Vendedora">
+                      {c.nombre} <span className="ayuda">({puntosEnTexto(c.comision_pct)} % del costo)</span>
+                    </td>
+                    <td data-label="Vendido en el mes" className="numero">
+                      {usd(c.vendido)} <span className="ayuda">({c.notas === 1 ? "1 nota" : `${c.notas} notas`})</span>
+                    </td>
+                    <td data-label="Cobrado de sus ventas" className="numero">
+                      {usd(c.cobrado)}
+                    </td>
+                    <td data-label="Costo de lo cobrado" className="numero">
+                      {usd(c.costo)}
+                    </td>
+                    <td data-label="Comisión" className="numero">
+                      <strong>{usd(c.comision)}</strong>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {r.comisiones
+          .filter((c) => c.sinCosto > 0)
+          .map((c) => (
+            <p key={c.nombre} className="ayuda" style={{ marginTop: "var(--espacio-2)" }}>
+              De lo cobrado de las ventas de {c.nombre}, {usd(c.sinCosto)} son de ventas sin costo guardado (las de antes del 18/11/2026, o de un producto sin costo
+              en Productos): no dan comisión, porque no se sabe lo que costaron.
+            </p>
+          ))}
+        <details style={{ marginTop: "var(--espacio-3)" }}>
+          <summary className="ayuda">Cambiar las vendedoras o su comisión</summary>
+          <form action={guardarVendedoras} className="formulario" style={{ marginTop: "var(--espacio-3)" }}>
+            <input type="hidden" name="mes" value={mes} />
+            <div className="tabla-envoltorio">
+              <table className={estilos.tabla} style={{ maxWidth: 460 }}>
+                <thead>
+                  <tr>
+                    <th scope="col">Nombre</th>
+                    <th scope="col">% del costo</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filasDeVendedoras.map((v, i) => (
+                    <tr key={i}>
+                      <td>
+                        <input name={`vendedora_${i}`} type="text" defaultValue={v?.nombre ?? ""} maxLength={40} aria-label={`Fila ${i + 1}: vendedora`} style={{ width: "100%" }} />
+                      </td>
+                      <td>
+                        <input
+                          name={`comision_${i}`}
+                          type="text"
+                          inputMode="decimal"
+                          defaultValue={v ? puntosEnTexto(v.comision_pct) : ""}
+                          aria-label={`Fila ${i + 1}: comisión en % del costo`}
+                          style={{ width: "100%" }}
+                        />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <button type="submit" className="boton boton--secundario">
+              Guardar las vendedoras
+            </button>
+          </form>
+        </details>
+      </section>
+
       <section className="tarjeta" id="antes">
         <h2 className={estilos.subtitulo}>Lo que se paga antes de repartir</h2>
         <p className="ayuda">
-          Lo que sale de la ganancia de {mesLegible(mes)} antes del reparto: la comisión de la vendedora, por ejemplo. Se resta de la ganancia cobrada y se reparte
-          lo que queda.
+          Lo que sale de la ganancia de {mesLegible(mes)} antes del reparto, aparte de las comisiones: el sueldo del ayudante, por ejemplo. Se resta de la ganancia
+          cobrada y se reparte lo que queda.
         </p>
         {r.descuentos.length > 0 && (
           <div className="tabla-envoltorio">
@@ -196,7 +293,7 @@ export default async function PaginaReparto({ searchParams }: { searchParams: Pr
           <input type="hidden" name="mes" value={mes} />
           <div className="campo">
             <label htmlFor="concepto">Qué es</label>
-            <input id="concepto" name="concepto" type="text" maxLength={80} placeholder="Comisión de Marisol" required />
+            <input id="concepto" name="concepto" type="text" maxLength={80} placeholder="Sueldo del ayudante" required />
           </div>
           <div className="campo" style={{ maxWidth: 240 }}>
             <label htmlFor="monto_usd">Monto en dólares</label>

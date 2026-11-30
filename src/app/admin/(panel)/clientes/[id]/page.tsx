@@ -14,7 +14,7 @@ import { aplicarPagos, movimientosDeCuenta, repartoDeAbonos } from "@/lib/cuenta
 import { conVencimiento } from "@/lib/credito";
 import { anotarContactoAccion, cambiarEnlaceDeCuenta, editarCliente, guardarPrecioEspecialAccion, quitarPrecioEspecialAccion, situarClienteEnElMapa, subirAdjunto } from "@/lib/acciones";
 import { numeroDeNota } from "@/lib/entregas";
-import { leerTasa } from "@/lib/ajustes";
+import { leerTasa, vendedorasDelReparto } from "@/lib/ajustes";
 import { METODOS_PAGO, fechaCorta, fechaDeLaBase, hoy, usd } from "@/lib/dinero";
 import { Avisos, type ParametrosAviso } from "@/components/avisos";
 import { recordatoriosDe, ultimoRecordatorioDe } from "@/lib/recordatorios";
@@ -61,7 +61,11 @@ export default async function PaginaCliente({
     listarVariantes(),
     recordatoriosDe(cliente.id),
   ]);
-  const [facturas, delBanco] = await Promise.all([facturasDeVentas(ventas.map((v) => v.id)), delBancoPorPago(pagos.map((p) => p.id))]);
+  const [facturas, delBanco, vendedoras] = await Promise.all([
+    facturasDeVentas(ventas.map((v) => v.id)),
+    delBancoPorPago(pagos.map((p) => p.id)),
+    vendedorasDelReparto(),
+  ]);
   // Lo que se le puede poner a precio especial: todo lo que se vende, con su nombre de venta.
   const vendibles = vendiblesDe(productos, variantes);
   const nombreDeVendible = new Map(vendibles.map((v) => [v.clave, v.nombre]));
@@ -340,6 +344,29 @@ export default async function PaginaCliente({
             <div className="campo">
               <label htmlFor="nota">Nota</label>
               <input id="nota" name="nota" type="text" defaultValue={cliente.nota} />
+            </div>
+            <div className="formulario__fila">
+              <div className="campo">
+                <label htmlFor="vendedora">Vendedora</label>
+                <select id="vendedora" name="vendedora" defaultValue={cliente.vendedora ?? ""}>
+                  <option value="">Ninguna (lo llevas tú)</option>
+                  {[...new Set([...vendedoras.map((v) => v.nombre), ...(cliente.vendedora ? [cliente.vendedora] : [])])].map((n) => (
+                    <option key={n} value={n}>
+                      {n}
+                    </option>
+                  ))}
+                </select>
+                <span className="ayuda">
+                  Sus ventas nuevas salen a su nombre y su comisión, en el <Link href="/admin/reparto#vendedoras">Reparto del mes</Link>.
+                </span>
+              </div>
+              <label className={estilos.casilla} style={{ alignSelf: "end" }}>
+                <input type="checkbox" name="vendedora_antes" value="1" />
+                <span>
+                  Pasar también sus ventas de antes
+                  <span className="ayuda"> Si ya era su cliente y lo marcas tarde.</span>
+                </span>
+              </label>
             </div>
             <label className={estilos.casilla}>
               <input type="checkbox" name="de_la_casa" value="1" defaultChecked={Boolean(cliente.de_la_casa)} />

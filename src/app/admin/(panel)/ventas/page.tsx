@@ -193,6 +193,7 @@ export default async function PaginaVentas({ searchParams }: { searchParams: Pro
                       <td data-label="Nota">
                         <Link href={`/admin/ventas/${v.id}/nota`}>{numeroDeNota(v.id)}</Link>
                         {v.origen === "pos" && <span className="ayuda"> · caja</span>}
+                        {v.vendedora && <span className="ayuda"> · {v.vendedora}</span>}
                       </td>
                       <td data-label="Fecha">{fechaCorta(v.fecha)}</td>
                       <td data-label="Cliente">

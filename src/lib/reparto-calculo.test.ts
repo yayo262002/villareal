@@ -9,6 +9,8 @@ import {
   partesDelFormulario,
   partesDesdeAjuste,
   repartirPorPuntos,
+  vendedorasDelFormulario,
+  vendedorasDesdeAjuste,
   type AbonoDelReparto,
   type LineaDelReparto,
   type VentaDelReparto,
@@ -206,4 +208,70 @@ test("el resumen para WhatsApp dice lo cobrado, la ganancia y lo de cada uno, co
 
   const vacio = mensajeDelReparto(reparto({}), "Noviembre 2026", "Villa Real");
   assert.ok(vacio.includes("Este mes no queda ganancia para repartir."));
+});
+
+test("la comisión de Marisol: el 4 % del costo de lo cobrado de sus ventas, y se resta antes de repartir", () => {
+  // Alianza (cliente 2, de Marisol): 10 kg de espalda que cuesta 5,00 a 5,65 (costo + 13 %), cobrados. Pepitazo (1), no.
+  const r = reparto({
+    ventas: [{ ...venta(1, "2026-11-20", 83.6), vendedora: "" }, { ...venta(2, "2026-11-21", 56.5, 2), vendedora: "Marisol" }],
+    lineas: [linea(1, 10, 8.36, 7.6), linea(2, 10, 5.65, 5)],
+    abonos: [abono(1, "2026-11-20", 83.6), abono(2, "2026-11-25", 56.5, 2)],
+    vendedoras: [{ nombre: "Marisol", comision_pct: 4 }],
+  });
+  assert.equal(r.cobrado.ganancia, 14.1);
+  assert.deepEqual(
+    r.comisiones.map((c) => [c.nombre, c.notas, c.vendido, c.cobrado, c.costo, c.comision]),
+    [["Marisol", 1, 56.5, 56.5, 50, 2]],
+  );
+  assert.equal(r.totalComisiones, 2);
+  assert.equal(r.aRepartir, 12.1);
+});
+
+test("la comisión solo cuenta lo cobrado: la mitad pagada, la mitad de la comisión; y el nombre sin mirar mayúsculas", () => {
+  const r = reparto({
+    ventas: [{ ...venta(1, "2026-11-20", 56.5), vendedora: "marisol" }],
+    lineas: [linea(1, 10, 5.65, 5)],
+    abonos: [abono(1, "2026-11-22", 28.25)],
+    vendedoras: [{ nombre: "Marisol", comision_pct: 4 }],
+  });
+  assert.equal(r.comisiones[0].cobrado, 28.25);
+  assert.equal(r.comisiones[0].costo, 25);
+  assert.equal(r.comisiones[0].comision, 1);
+  assert.equal(r.comisiones[0].sinCosto, 0);
+});
+
+test("lo cobrado de una venta sin costo guardado no da comisión, y se dice", () => {
+  const r = reparto({
+    ventas: [{ ...venta(1, "2026-11-10", 50), vendedora: "Marisol" }],
+    lineas: [linea(1, 10, 5, null)],
+    abonos: [abono(1, "2026-11-22", 50)],
+    vendedoras: [{ nombre: "Marisol", comision_pct: 4 }],
+  });
+  assert.equal(r.comisiones[0].cobrado, 50);
+  assert.equal(r.comisiones[0].sinCosto, 50);
+  assert.equal(r.comisiones[0].comision, 0);
+});
+
+test("sin vendedoras no hay comisión; las vendedoras del formulario y del ajuste", () => {
+  const r = reparto({ ventas: [{ ...venta(1, "2026-11-20", 56.5), vendedora: "Marisol" }], lineas: [linea(1, 10, 5.65, 5)], abonos: [abono(1, "2026-11-22", 56.5)] });
+  assert.deepEqual(r.comisiones, []);
+  assert.equal(r.aRepartir, 6.5);
+  assert.deepEqual(vendedorasDesdeAjuste(undefined), [{ nombre: "Marisol", comision_pct: 4 }]);
+  assert.deepEqual(vendedorasDesdeAjuste("[]"), []);
+  assert.deepEqual(vendedorasDesdeAjuste("no es json"), []);
+  assert.deepEqual(vendedorasDelFormulario([{ nombre: " Marisol ", comision: "4,5 %" }, { nombre: "", comision: "" }]), { vendedoras: [{ nombre: "Marisol", comision_pct: 4.5 }] });
+  assert.ok("error" in vendedorasDelFormulario([{ nombre: "Marisol", comision: "" }]));
+  assert.ok("error" in vendedorasDelFormulario([{ nombre: "", comision: "4" }]));
+  assert.ok("error" in vendedorasDelFormulario([{ nombre: "Marisol", comision: "60" }]));
+  assert.deepEqual(vendedorasDelFormulario([]), { vendedoras: [] });
+});
+
+test("el mensaje del reparto dice la comisión de la vendedora", () => {
+  const r = reparto({
+    ventas: [{ ...venta(1, "2026-11-20", 56.5), vendedora: "Marisol" }],
+    lineas: [linea(1, 10, 5.65, 5)],
+    abonos: [abono(1, "2026-11-22", 56.5)],
+    vendedoras: [{ nombre: "Marisol", comision_pct: 4 }],
+  });
+  assert.match(mensajeDelReparto(r, "noviembre de 2026", "Villa Real"), /Comisión de Marisol \(4 % del costo de lo cobrado de sus ventas\): −USD\s2,00/);
 });
