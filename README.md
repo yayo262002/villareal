@@ -319,7 +319,7 @@ src/app/admin/(panel)/clientes/seguimiento/  La pantalla del estudio de clientes
 src/app/admin/(panel)/ayuda/  «Cómo se usa el panel»: la guía rápida, en el orden del día
 src/lib/pos-calculo.ts    Las cuentas de la caja: totales, descuento, cómo paga, cómo queda la cuenta del cliente, el precio de contado en el local y el SKU propuesto (puro, con pruebas)
 src/lib/pos.ts            La caja desde la base: el catálogo con existencias, el cliente de mostrador y el guardado de la venta con sus pagos
-src/lib/combos-detal.ts   Los diecisiete combos del detal (el 16, la pechuga de pavo con el queso amarillo tipo gouda, y el 17, la pechuga ahumada con el queso tipo paisa, de todos los días pero al final: los anteriores ya estaban impresos): lo que lleva cada uno, su precio con la lista del detal y su desglose producto por producto (puro, con pruebas)
+src/lib/combos-detal.ts   Los dieciséis combos del detal (el 14, la pechuga ahumada con el queso tipo paisa, en el sitio del sandwichero, que se quitó el 01/12/2026; el 16, la pechuga de pavo con el queso amarillo tipo gouda, de todos los días pero el último: los anteriores ya estaban impresos): lo que lleva cada uno, su precio con la lista del detal y su desglose producto por producto (puro, con pruebas)
 src/lib/combos-en-la-caja.ts  Los combos como artículos de la caja, ocultos en la web, con el precio del detal de hoy
 src/lib/codigo128.ts      El código de barras Code 128 de las etiquetas de los combos (puro, con pruebas)
 src/app/admin/(panel)/combos/etiquetas/  Las etiquetas de las bandejas de los combos, con su precio y su código de barras, para imprimir
@@ -1010,7 +1010,7 @@ Binance y otro.
     ¿Quieres registrarlo?») y deja ponérselo a un artículo o crear uno nuevo
     con el código puesto. Lo que no tiene código se vende igual por su
     nombre.
-  - **Los combos del detal** (las diecisiete bandejas de las hojas y el
+  - **Los combos del detal** (las dieciséis bandejas de las hojas y el
     cartel: 200 g de jamón y 200 g de queso, el solidario, el perrero, la
     de recortes…)
     también se venden en la caja, **al mismo precio que en la

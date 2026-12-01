@@ -74,14 +74,10 @@ export const COMBOS_DEL_DETAL: ComboDelDetal[] = [
     detalle: "100 g de tocineta, 200 g de jamón de espalda y 200 g de mozzarella",
     componentes: [{ detal: "Tocineta Drago", cantidad: 0.1 }, { detal: "Jamón de espalda Drago", cantidad: g200 }, { detal: "Queso mozzarella", cantidad: g200 }],
   },
-  {
-    n: 14,
-    clave: "sandwichero",
-    especial: true,
-    nombre: "Combo sandwichero",
-    detalle: "1 pan de sándwich, 200 g de queso paisa y 200 g de pechuga de pavo ahumada",
-    componentes: [{ detal: "Pan blanco enriquecido Viva Mejor 500 g", cantidad: 1 }, { detal: "Queso paisa", cantidad: g200 }, { detal: "Pechuga de pavo ahumada Drago", cantidad: g200 }],
-  },
+  // La pechuga ahumada con el queso tipo paisa, de todos los días, en el sitio del sandwichero (el dueño, 01/12/2026: «quítame
+  // el de sándwich, ponme el que te pedí antes»): así ningún otro cambia de número. Mientras el queso paisa no esté en la lista
+  // del detal, su precio es el estimado (COSTOS_ESTIMADOS) y en la caja se escribe a mano.
+  { n: 14, clave: "ahumada-paisa", nombre: "Combo pechuga de pavo ahumada + queso tipo paisa", detalle: DE_CADA_UNO, componentes: [{ detal: "Pechuga de pavo ahumada Drago", cantidad: g200 }, { detal: "Queso paisa", cantidad: g200 }] },
   // Los recortes de las piezas que se rebanan, surtidos. Ni peso ni precio fijos: lo que lleva varía con lo que se esté
   // rebanando (el dueño), así que en la caja el precio se escribe a mano cada vez.
   {
@@ -95,9 +91,6 @@ export const COMBOS_DEL_DETAL: ComboDelDetal[] = [
   },
   // De todos los días, pero el último: los anteriores ya estaban impresos (el dueño, 21/11/2026).
   { n: 16, clave: "pavo-gouda", nombre: "Combo pechuga de pavo + queso amarillo tipo gouda", detalle: DE_CADA_UNO, componentes: [{ detal: "Pechuga de pavo Drago", cantidad: g200 }, { detal: "Queso gouda Vallecito", cantidad: g200 }] },
-  // La pechuga ahumada con el queso tipo paisa (el dueño, 01/12/2026), de todos los días y detrás del 16, por lo mismo. Mientras
-  // el queso paisa no esté en la lista del detal, su precio es el estimado (COSTOS_ESTIMADOS) y en la caja se escribe a mano.
-  { n: 17, clave: "ahumada-paisa", nombre: "Combo pechuga de pavo ahumada + queso tipo paisa", detalle: DE_CADA_UNO, componentes: [{ detal: "Pechuga de pavo ahumada Drago", cantidad: g200 }, { detal: "Queso paisa", cantidad: g200 }] },
 ];
 
 /**

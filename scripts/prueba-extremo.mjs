@@ -3294,12 +3294,12 @@ async function probarCostosUnidos() {
 }
 
 async function probarCombosEnLaCaja() {
-  // Al abrir la caja, los diecisiete combos del detal entran en su catálogo: ocultos en la web, con el precio del detal de hoy.
+  // Al abrir la caja, los dieciséis combos del detal entran en su catálogo: ocultos en la web, con el precio del detal de hoy.
   let p = await pagina("/admin/ventas");
   const combos = await consultar("select id, nombre, activo, borrador, sku from productos where combo_detal is not null order by id");
   comprobar(
-    "la caja crea los diecisiete combos del detal, ocultos en la web, con su número de SKU",
-    combos.length === 17 && combos.every((c) => Number(c.activo) === 0 && Number(c.borrador) === 0) && combos.some((c) => c.sku === "COMBO-3" && c.nombre === "Combo jamón de espalda + mozzarella"),
+    "la caja crea los dieciséis combos del detal, ocultos en la web, con su número de SKU",
+    combos.length === 16 && combos.every((c) => Number(c.activo) === 0 && Number(c.borrador) === 0) && combos.some((c) => c.sku === "COMBO-3" && c.nombre === "Combo jamón de espalda + mozzarella"),
     JSON.stringify(combos.slice(0, 3)),
   );
   comprobar("la caja ofrece los combos", p.html.includes("Combo jamón de espalda + mozzarella") && p.html.includes("Combos del detal"));

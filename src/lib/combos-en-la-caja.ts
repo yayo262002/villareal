@@ -37,6 +37,15 @@ export async function combosEnLaCaja(): Promise<ComboEnLaCaja[]> {
   const precioDe = (nombre: string) => precioPorNombre.get(claveDeNombreDetal(nombre)) ?? null;
   const porClave = new Map(existentes.map((p) => [p.combo_detal, p]));
 
+  // Un combo que ya no está en la lista (el sandwichero, que dejó su número 14 a la pechuga ahumada con el queso tipo paisa
+  // el 01/12/2026) pasa a borrador y suelta su SKU, para que no haya dos «COMBO-14». No se borra: sus ventas lo nombran.
+  const vigentes = new Set(COMBOS_DEL_DETAL.map((c) => c.clave));
+  for (const p of existentes) {
+    if (!vigentes.has(p.combo_detal) && (Number(p.borrador) !== 1 || p.sku !== "")) {
+      await ejecutar("update productos set borrador = 1, sku = '' where id = ?", [p.id]);
+    }
+  }
+
   const resultado: ComboEnLaCaja[] = [];
   for (const combo of COMBOS_DEL_DETAL) {
     const sku = skuDelCombo(combo);

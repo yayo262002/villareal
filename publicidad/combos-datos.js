@@ -117,16 +117,13 @@ globalThis.COMBOS = [
     cm: { "jamon-de-espalda": 28 },
   },
   {
+    // La pechuga de pavo ahumada con el queso tipo paisa, de todos los días, en el sitio del sandwichero (el dueño, 01/12/2026:
+    // «quítame el de sándwich, ponme el que te pedí antes»): así ningún otro cambia de número. Las fotos, las del sandwichero.
     n: 14,
-    titulo: "Combo sandwichero",
-    productos: [["pan-de-sandwich", "Pan de sándwich"], ["pechuga-de-pavo-ahumada", "Pechuga de pavo ahumada"], ["queso-paisa", "Queso paisa", "sandwich"]],
-    detalle: "1 pan de sándwich, 200 g de queso paisa y 200 g de pechuga de pavo ahumada",
-    lema: "Todo para tus sándwiches",
-    destacar: "tus sándwiches",
-    especial: true,
-    etiqueta: "Especial sándwich",
-    fondo: "sandwiches",
-    estilo: "sandwich",
+    productos: [["pechuga-de-pavo-ahumada", "Pechuga de pavo ahumada"], ["queso-paisa", "Queso tipo paisa"]],
+    detalle: "200 g de cada producto",
+    lema: "Ahumado y fresco para la arepa",
+    destacar: "Ahumado y fresco",
   },
   {
     // Una bandeja con los recortes de las piezas que se rebanan (el dueño, 14/11: «que aparezcan todas las piezas»). Sin
@@ -172,15 +169,6 @@ globalThis.COMBOS = [
     detalle: "200 g de cada producto",
     lema: "Para un sándwich de lujo",
     destacar: "de lujo",
-  },
-  {
-    // La pechuga de pavo ahumada con el queso tipo paisa (el dueño, 01/12/2026: «un combo de pechuga ahumada con tipo
-    // paisa»), de todos los días y detrás del 16, que los anteriores ya están impresos. Las fotos, las del sandwichero.
-    n: 17,
-    productos: [["pechuga-de-pavo-ahumada", "Pechuga de pavo ahumada"], ["queso-paisa", "Queso tipo paisa"]],
-    detalle: "200 g de cada producto",
-    lema: "Ahumado y fresco para la arepa",
-    destacar: "Ahumado y fresco",
   },
 ];
 
