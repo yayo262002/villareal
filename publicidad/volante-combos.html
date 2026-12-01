@@ -69,6 +69,25 @@
   .combo--especial .precio { background: #ffffff; border-color: var(--oro); }
   .cinta { position: absolute; top: 1.5mm; right: -0.45mm; z-index: 3; background: var(--oro); color: var(--rojo-oscuro); font-family: "Archivo Black"; font-size: 1.7mm; letter-spacing: 0.14em; padding: 0.6mm 1.4mm 0.6mm 1.7mm; border-radius: 1mm 0 0 1mm; }
 
+  /* Con más de dieciséis combos hacen falta cinco filas (el 17, el 01/12/2026), y con la cabecera y las letras de siempre
+     las fotos se quedaban diminutas y el número tapaba el nombre. Entonces la cabecera se aprieta («COMBO» con su letra fija,
+     el león más pequeño, todo al centro) y las tarjetas llevan la letra algo menor: el sitio que queda es para las fotos. */
+  .volante--apretado .cabecera { grid-template-columns: auto auto; justify-content: center; column-gap: 5mm; padding: 2.6mm 6mm 2.4mm; }
+  .volante--apretado .cabecera img { width: 16mm; height: 23mm; }
+  .volante--apretado .lleve { font-size: 7.6mm; }
+  .volante--apretado .combo-grande { font-size: 19mm; }
+  .volante--apretado .charcutero { font-size: 8.4mm; margin-top: -1.8mm; }
+  .volante--apretado .combos { gap: 1.8mm; padding: 2.6mm 3.2mm 2.4mm; }
+  .volante--apretado .combo { padding: 1.2mm 1.2mm 1.2mm; }
+  .volante--apretado .numero { width: 7.4mm; height: 7.4mm; font-size: 3.6mm; }
+  .volante--apretado .numero small { font-size: 1.1mm; }
+  .volante--apretado .nombre { margin-top: 0.6mm; font-size: 2.6mm; }
+  .volante--apretado .detalle { font-size: 1.9mm; }
+  .volante--apretado .precio { margin-top: 0.7mm; font-size: 4.1mm; }
+  .volante--apretado .cinta { font-size: 1.5mm; padding: 0.5mm 1.2mm 0.5mm 1.5mm; }
+  .volante--apretado .pie { padding: 1.8mm 5mm 2.1mm; gap: 0.5mm; }
+  .volante--apretado .pie .quien { font-size: 3.9mm; }
+
   /* Abajo, quién y dónde: sin teléfono, como pidió el dueño. */
   .pie { background: var(--rojo); color: var(--crema); border-top: 1.2mm solid var(--oro); padding: 2.6mm 5mm 3mm; display: grid; justify-items: center; gap: 0.8mm; text-align: center; }
   .pie .quien { font-family: "Archivo Black"; font-size: 4.4mm; letter-spacing: 0.12em; text-transform: uppercase; color: var(--oro); line-height: 1.05; }
@@ -101,7 +120,7 @@
   /** Un volante: con los precios de hoy o sin ellos. */
   function volante(archivo, conPrecios) {
     const v = document.createElement("article");
-    v.className = "volante";
+    v.className = COMBOS.length > 16 ? "volante volante--apretado" : "volante";
     v.dataset.archivo = archivo;
     v.dataset.formato = "jpeg";
     v.dataset.ppp = "300";
@@ -152,7 +171,8 @@
   Promise.all([document.fonts.ready, ...[...document.querySelectorAll("img")].map((i) => (i.complete ? null : new Promise((r) => (i.onload = i.onerror = r))))]).then(() => {
     for (const v of volantes) {
       v.querySelector(".combo-grande").style.display = "inline-block";
-      llenarAncho(v.querySelector(".combo-grande"));
+      // Apretado, «COMBO» va con su letra fija: su columna es tan ancha como él.
+      if (!v.classList.contains("volante--apretado")) llenarAncho(v.querySelector(".combo-grande"));
       for (const combo of v.querySelectorAll(".combo")) {
         // El nombre, en tres renglones como mucho (el de un especial, en uno): si no cabe, su letra baja un poco.
         const titulo = combo.querySelector(".titulo");

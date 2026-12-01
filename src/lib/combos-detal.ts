@@ -95,6 +95,9 @@ export const COMBOS_DEL_DETAL: ComboDelDetal[] = [
   },
   // De todos los días, pero el último: los anteriores ya estaban impresos (el dueño, 21/11/2026).
   { n: 16, clave: "pavo-gouda", nombre: "Combo pechuga de pavo + queso amarillo tipo gouda", detalle: DE_CADA_UNO, componentes: [{ detal: "Pechuga de pavo Drago", cantidad: g200 }, { detal: "Queso gouda Vallecito", cantidad: g200 }] },
+  // La pechuga ahumada con el queso tipo paisa (el dueño, 01/12/2026), de todos los días y detrás del 16, por lo mismo. Mientras
+  // el queso paisa no esté en la lista del detal, su precio es el estimado (COSTOS_ESTIMADOS) y en la caja se escribe a mano.
+  { n: 17, clave: "ahumada-paisa", nombre: "Combo pechuga de pavo ahumada + queso tipo paisa", detalle: DE_CADA_UNO, componentes: [{ detal: "Pechuga de pavo ahumada Drago", cantidad: g200 }, { detal: "Queso paisa", cantidad: g200 }] },
 ];
 
 /**

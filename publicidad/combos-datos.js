@@ -173,6 +173,15 @@ globalThis.COMBOS = [
     lema: "Para un sándwich de lujo",
     destacar: "de lujo",
   },
+  {
+    // La pechuga de pavo ahumada con el queso tipo paisa (el dueño, 01/12/2026: «un combo de pechuga ahumada con tipo
+    // paisa»), de todos los días y detrás del 16, que los anteriores ya están impresos. Las fotos, las del sandwichero.
+    n: 17,
+    productos: [["pechuga-de-pavo-ahumada", "Pechuga de pavo ahumada"], ["queso-paisa", "Queso tipo paisa"]],
+    detalle: "200 g de cada producto",
+    lema: "Ahumado y fresco para la arepa",
+    destacar: "Ahumado y fresco",
+  },
 ];
 
 // Lo que mide de alto un producto en las hojas de todos los días, en mm, igual en todas (el dueño, 13/11: «el mismo tamaño en

@@ -14,16 +14,19 @@ import {
 
 const combo = (clave: string) => COMBOS_DEL_DETAL.find((c) => c.clave === clave)!;
 
-test("los dieciséis combos, en el orden de las hojas, con claves y números que no se repiten", () => {
-  assert.equal(COMBOS_DEL_DETAL.length, 16);
+test("los diecisiete combos, en el orden de las hojas, con claves y números que no se repiten", () => {
+  assert.equal(COMBOS_DEL_DETAL.length, 17);
   assert.deepEqual(
     COMBOS_DEL_DETAL.map((c) => c.n),
-    Array.from({ length: 16 }, (_, i) => i + 1),
+    Array.from({ length: 17 }, (_, i) => i + 1),
   );
-  assert.equal(new Set(COMBOS_DEL_DETAL.map((c) => c.clave)).size, 16);
-  // El 16, la pechuga con el gouda: de todos los días, pero el último, que los anteriores ya estaban impresos.
+  assert.equal(new Set(COMBOS_DEL_DETAL.map((c) => c.clave)).size, 17);
+  // El 16, la pechuga con el gouda, y el 17, la pechuga ahumada con el queso tipo paisa: de todos los días, pero al final,
+  // que los anteriores ya estaban impresos.
   assert.equal(combo("pavo-gouda").n, 16);
   assert.equal(combo("pavo-gouda").especial, undefined);
+  assert.equal(combo("ahumada-paisa").n, 17);
+  assert.equal(combo("ahumada-paisa").especial, undefined);
   assert.equal(combo("espalda-mozzarella").n, 3);
   assert.equal(combo("pavo-cheddar").n, 7);
   assert.equal(skuDelCombo(combo("solidario")), "COMBO-10");
@@ -71,7 +74,7 @@ test("lo que cuesta un combo es lo que suman sus productos al costo de la lista;
   assert.equal(costoDelCombo(recortes, () => 1), null);
 });
 
-test("los especiales son del solidario a los recortes, como en las hojas (el 16 es de todos los días)", () => {
+test("los especiales son del solidario a los recortes, como en las hojas (el 16 y el 17 son de todos los días)", () => {
   assert.deepEqual(
     COMBOS_DEL_DETAL.filter((c) => c.especial).map((c) => c.n),
     [10, 11, 12, 13, 14, 15],
@@ -123,6 +126,16 @@ test("el desglose: cada producto con su precio y lo que pone, y el total de la c
   // 1,69 + 2,50 + 1,526 = 5,716 → 5,72.
   assert.equal(sandwichero.total, 5.72);
   assert.equal(precioEstimadoDelDetal("queso PAISA", 0.8), 12.5);
+  // El 17, la pechuga ahumada con el queso tipo paisa: 1,526 + 2,50 = 4,026 → 4,03, con el paisa estimado.
+  const ahumadaPaisa = desgloseDelCombo(combo("ahumada-paisa"), enLaLista, 0.8);
+  assert.deepEqual(
+    ahumadaPaisa.partes.map((p) => [p.cuanto, p.nombre, p.estimado]),
+    [
+      ["200 g", "Pechuga de pavo ahumada Drago", false],
+      ["200 g", "Queso paisa", true],
+    ],
+  );
+  assert.equal(ahumadaPaisa.total, 4.03);
   // Lo que no está ni estimado deja el combo sin precio y se dice.
   const sinJamon = desgloseDelCombo(combo("espalda-mozzarella"), (n) => (claveDeNombreDetal(n) === "queso mozzarella" ? lista["queso mozzarella"] : null), 0.8);
   assert.equal(sinJamon.total, null);

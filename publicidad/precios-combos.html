@@ -40,6 +40,14 @@
   .falta { margin: 1mm 0 0; font-size: 3.2mm; font-weight: 700; color: var(--rojo); }
 
   .pie { margin-top: auto; font-size: 3mm; line-height: 1.4; color: var(--suave); }
+
+  /* Si lo de una hoja no cabe (la segunda, con los especiales y los de todos los días que vinieron después: el 16 y el 17),
+     se aprieta: menos aire entre las tarjetas y las filas, y la letra de las filas un poco menor. */
+  .hoja--apretada { gap: 1.6mm; padding-top: 8mm; }
+  .hoja--apretada .combo { padding: 1.4mm 3.6mm 1.1mm; }
+  .hoja--apretada table { margin-top: 0.6mm; font-size: 3.1mm; }
+  .hoja--apretada td { padding: 0.4mm 0; }
+  .hoja--apretada .falta { margin-top: 0.6mm; font-size: 3mm; }
 </style>
 </head>
 <body>
@@ -95,7 +103,15 @@
   }
 
   hoja("precios-combos-1", "Precios de los combos de todos los días", D.combos.filter((c) => c.n <= 9));
-  hoja("precios-combos-2", "Precios de los combos especiales", D.combos.filter((c) => c.n > 9));
+  // En la segunda, los especiales (del 10 al 15) y los de todos los días que vinieron después (el 16 y el 17).
+  hoja("precios-combos-2", D.combos.some((c) => c.n > 15) ? "Precios de los combos especiales y los nuevos" : "Precios de los combos especiales", D.combos.filter((c) => c.n > 9));
+
+  // Con la letra ya cargada, la hoja que se pasa se aprieta.
+  window.listo = false;
+  document.fonts.ready.then(() => {
+    for (const h of document.querySelectorAll(".hoja")) if (h.scrollHeight > h.clientHeight + 1) h.classList.add("hoja--apretada");
+    window.listo = true;
+  });
 </script>
 </body>
 </html>
