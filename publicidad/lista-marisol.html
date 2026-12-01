@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Lista de precios de Marisol · Villa Real</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700..900&family=Manrope:wght@500;600;700;800&display=swap">
+<style>
+  /* La lista de precios al mayor de la vendedora (Marisol): cada producto con su marca, si va por kilo o por unidad y su
+     precio en dólares (el costo más su parte, que no se dice). Una hoja carta, con los colores y las letras de la web, para
+     mandarla por WhatsApp (JPG) o imprimirla (PDF). Los datos no van en el repositorio, que es público y con estos precios se
+     adivinan los costos: los pone publicidad/lista-marisol.mjs en lista-marisol-datos.js, desde el texto de la lista que
+     está en listas/marisol/. */
+  @page { size: 215.9mm 279.4mm; margin: 0; }
+  html, body { margin: 0; background: #777; }
+  body { font-family: Manrope, Arial, sans-serif; padding: 20px; }
+
+  .hoja {
+    --bosque-950: #05170d; --bosque-900: #0a2416; --bosque-800: #10331f; --bosque-700: #174a2d;
+    --oro: #e3a91f; --oro-claro: #f3c95f; --crema: #f8efdc; --crema-fila: #f2e6cd; --tinta: #10261a; --suave: #6f6a5f;
+    width: 215.9mm; height: 279.4mm; box-sizing: border-box; background: var(--crema); display: flex; flex-direction: column; overflow: hidden;
+  }
+  .cabecera {
+    background: linear-gradient(160deg, var(--bosque-700), var(--bosque-900) 55%, var(--bosque-950));
+    border-bottom: 1.6mm solid var(--oro-claro); padding: 5mm 12mm 5.4mm; display: grid; grid-template-columns: auto 1fr; column-gap: 8mm; align-items: center;
+  }
+  .cabecera img { width: 12mm; height: auto; display: block; }
+  .quien { font-weight: 800; font-size: 3.1mm; letter-spacing: 0.24em; color: var(--oro-claro); text-transform: uppercase; }
+  h1 { margin: 0.6mm 0 1mm; font-family: Fraunces, Georgia, serif; font-weight: 800; font-size: 11.5mm; line-height: 1; color: #f8efdc; }
+  .cuando { font-weight: 700; font-size: 3.4mm; color: #f8efdc; }
+  .cuando b { color: var(--oro-claro); }
+
+  .cuerpo { flex: 1; min-height: 0; padding: 5mm 10mm 0; }
+  table { width: 100%; border-collapse: collapse; }
+  thead th {
+    background: var(--bosque-900); color: var(--oro-claro); font-weight: 800; font-size: 3mm; letter-spacing: 0.16em; text-transform: uppercase;
+    padding: 2.1mm 3mm; text-align: center; border-left: 0.2mm solid rgba(243, 201, 95, 0.25);
+  }
+  thead th:first-child { text-align: left; border-left: 0; border-radius: 2mm 0 0 0; }
+  thead th:last-child { text-align: right; border-radius: 0 2mm 0 0; }
+  td { padding: var(--alto-fila, 0.75mm) 3mm; font-size: 3.5mm; line-height: 1.2; }
+  tbody tr:nth-child(odd) { background: #ffffff; }
+  tbody tr:nth-child(even) { background: var(--crema-fila); }
+  /* Entre un grupo y el siguiente (los jamones, las tocinetas, las mortadelas…), una raya dorada. */
+  tbody tr.nuevo-grupo td { border-top: 0.55mm solid var(--oro); }
+  td.producto { font-weight: 700; color: var(--tinta); width: 52%; }
+  td.marca { text-align: center; color: var(--suave); font-weight: 600; width: 19%; }
+  td.unidad { text-align: center; color: var(--suave); font-weight: 600; font-size: 2.9mm; letter-spacing: 0.06em; width: 12%; }
+  td.precio { text-align: right; font-weight: 800; color: var(--tinta); font-variant-numeric: tabular-nums; }
+
+  .pie { padding: 3mm 10mm 5mm; text-align: center; font-weight: 600; font-size: 3mm; color: var(--suave); }
+</style>
+</head>
+<body>
+<script src="lista-marisol-datos.js"></script>
+<script>
+  const D = globalThis.LISTA_MARISOL;
+  const escapar = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  // El grupo de cada producto, por cómo empieza su nombre: entre dos grupos va la raya dorada.
+  const GRUPOS = [
+    [/^(Jamón|Espalda|Pechuga)/, "fiambres"],
+    [/^Tocineta/, "tocineta"],
+    [/^Mortadela/, "mortadela"],
+    [/^Salchicha/, "salchichas"],
+    [/^Chorizo/, "chorizo"],
+    [/^Pepperoni/, "pepperoni"],
+    [/^Queso/, "quesos"],
+    [/^Suero/, "sueros"],
+    [/^Huevo/, "huevos"],
+    [/^Carne/, "carne"],
+    [/^(Kétchup|Mayonesa|Mostaza|Salsa)/, "salsas"],
+    [/^Chulet/, "chuletas"],
+  ];
+  const grupoDe = (nombre) => GRUPOS.find(([re]) => re.test(nombre))?.[1] ?? nombre;
+
+  const hoja = document.createElement("article");
+  hoja.className = "hoja";
+  hoja.dataset.archivo = "lista-marisol";
+  hoja.dataset.formato = "jpeg";
+  let anterior = null;
+  const filas = D.productos
+    .map((p) => {
+      const grupo = grupoDe(p.nombre);
+      const nuevo = anterior !== null && grupo !== anterior;
+      anterior = grupo;
+      return `<tr${nuevo ? ' class="nuevo-grupo"' : ""}>
+        <td class="producto">${escapar(p.nombre)}</td>
+        <td class="marca">${escapar(p.marca)}</td>
+        <td class="unidad">${p.porKilo ? "KG" : "UND"}</td>
+        <td class="precio">${escapar(p.precio)}</td>
+      </tr>`;
+    })
+    .join("");
+  hoja.innerHTML = `
+    <header class="cabecera">
+      <img src="../public/marca/leon.svg" alt="">
+      <div>
+        <div class="quien">Villa Real · Al mayor</div>
+        <h1>Lista de precios</h1>
+        <div class="cuando">Precios del ${escapar(D.fecha)} · En <b>dólares</b>: se paga en bolívares a la tasa BCV del día</div>
+      </div>
+    </header>
+    <div class="cuerpo">
+      <table>
+        <thead><tr><th>Producto</th><th>Marca</th><th>Unidad</th><th>Precio ($)</th></tr></thead>
+        <tbody>${filas}</tbody>
+      </table>
+    </div>
+    <footer class="pie">KG: precio por kilo · UND: precio por unidad · ${escapar(D.nota)}</footer>`;
+  document.body.append(hoja);
+
+  // Que quepa en la hoja: si la tabla se pasa, las filas se aprietan un poco.
+  window.listo = false;
+  document.fonts.ready.then(() => {
+    const cuerpo = hoja.querySelector(".cuerpo");
+    let alto = 0.75;
+    while (cuerpo.scrollHeight > cuerpo.clientHeight + 1 && alto > 0.2) {
+      alto -= 0.05;
+      hoja.style.setProperty("--alto-fila", `${alto}mm`);
+    }
+    window.listo = true;
+  });
+</script>
+</body>
+</html>
